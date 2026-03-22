@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Canopy | Private Writing Forest</title>
+    <style>
+        /* --- FOREST THEME & AMBIENCE --- */
+        :root { 
+            --deep-forest: #0b1a10; --moss: #2d4c36; --dappled-gold: #e2b04e; 
+            --parchment: #f9f7f2; --ink: #1c1c1c; --sky: #d6e4e5;
+        }
+        
+        body { 
+            margin: 0; background-color: var(--deep-forest); color: var(--ink);
+            font-family: 'Garamond', serif; overflow-x: hidden;
+        }
+
+        /* The Animated Canopy Light */
+        .canopy-light {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% -20%, rgba(226, 176, 78, 0.15), transparent 70%);
+            pointer-events: none; z-index: 10; animation: flicker 8s infinite alternate;
+        }
+
+        @keyframes flicker { from { opacity: 0.6; } to { opacity: 1; } }
+
+        /* --- LAYOUT --- */
+        .forest-container {
+            max-width: 1100px; margin: 0 auto; padding: 100px 40px;
+            background: var(--parchment); min-height: 100vh;
+            box-shadow: 0 0 100px rgba(0,0,0,0.5); position: relative; z-index: 5;
+        }
+
+        header { text-align: center; margin-bottom: 60px; }
+        header h1 { font-size: 3rem; font-weight: 300; letter-spacing: 4px; color: var(--moss); margin: 0; }
+        header p { font-style: italic; color: var(--gold); margin-top: 10px; }
+
+        .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 40px; }
+
+        /* --- THE MODULES --- */
+        .module-card {
+            background: white; border: 1px solid #e0ddd5; padding: 30px;
+            margin-bottom: 30px; position: relative; transition: 0.3s;
+        }
+        .module-card:hover { border-color: var(--dappled-gold); transform: translateY(-2px); }
+        .label { font-family: 'Arial', sans-serif; font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--dappled-gold); }
+
+        /* --- THE EDITOR --- */
+        #main-draft {
+            width: 100%; height: 500px; border: none; font-family: 'Garamond', serif;
+            font-size: 1.3rem; line-height: 1.8; outline: none; resize: none;
+            background: transparent;
+        }
+
+        /* --- THE ROOT SYSTEM (Stats) --- */
+        .roots { border-top: 1px solid #ddd; padding-top: 20px; font-size: 0.9rem; }
+        .root-item { margin-bottom: 15px; }
+        .root-val { font-weight: bold; display: block; color: var(--moss); }
+
+        /* --- PROGRESS VISUALIZER (SVG) --- */
+        .tree-progress { width: 100px; height: 100px; margin: 0 auto; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="canopy-light"></div>
+
+<div class="forest-container">
+    <header>
+        <h1>THE CANOPY</h1>
+        <p>A Mentorship Studio for Speciesism, AI, and the Natural World</p>
+    </header>
+
+    <div class="grid">
+        <main>
+            <div class="module-card">
+                <div class="label">Current Drafting Studio</div>
+                <textarea id="main-draft" placeholder="Begin your descent into the story..."></textarea>
+                <div class="roots">
+                    <button onclick="saveProject()" style="background:var(--moss); color:white; border:none; padding:10px 20px; cursor:pointer;">Seal the Ink (Save)</button>
+                </div>
+            </div>
+
+            <div class="module-card">
+                <div class="label">The Rundell Wonder Engine</div>
+                <p id="wonder-prompt"><i>Waiting for your word...</i></p>
+                <button onclick="getWonder()" style="background:none; border:1px solid var(--moss); padding:5px 15px; cursor:pointer;">Generate Daily Wonder</button>
+            </div>
+        </main>
+
+        <aside>
+            <div class="module-card">
+                <div class="label">Project Altitude</div>
+                <svg class="tree-progress" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="40" stroke="#2d4c36" stroke-width="2" fill="none" />
+                    <path id="growth-path" d="M50 90 L50 60" stroke="#2d4c36" stroke-width="4" stroke-linecap="round" />
+                </svg>
+                <div id="altitude-text" style="text-align:center; font-weight:bold;">The Sapling Stage</div>
+            </div>
+
+            <div class="module-card">
+                <div class="label">Framework Anchors</div>
+                <div class="root-item">
+                    <span class="root-label">Argument (Newitz)</span>
+                    <span class="root-val" id="root-thesis">Not Yet Defined</span>
+                </div>
+                <div class="root-item">
+                    <span class="root-label">Mood (Stiefvater)</span>
+                    <span id="root-mood" class="root-val">Tuning Fork Empty</span>
+                </div>
+                <div class="root-item">
+                    <span class="root-label">Bones (Schwab)</span>
+                    <span id="root-bones" class="root-val">0 / 6 Defined</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+    // --- PERSISTENCE ENGINE ---
+    // This stores your actual writing in the browser's local storage
+    function saveProject() {
+        const draft = document.getElementById('main-draft').value;
+        localStorage.setItem('canopy_draft', draft);
+        alert("Your progress is held in the roots.");
+        updateProgress();
+    }
+
+    window.onload = function() {
+        if(localStorage.getItem('canopy_draft')) {
+            document.getElementById('main-draft').value = localStorage.getItem('canopy_draft');
+        }
+        updateProgress();
+    };
+
+    // --- PROGRESS LOGIC ---
+    function updateProgress() {
+        const text = document.getElementById('main-draft').value;
+        const growthPath = document.getElementById('growth-path');
+        const altText = document.getElementById('altitude-text');
+        
+        if(text.length > 500) {
+            growthPath.setAttribute('d', 'M50 90 L50 40 M50 50 L30 30 M50 50 L70 30');
+            altText.innerText = "The Understory Stage";
+            altText.style.color = "#af935a";
+        }
+    }
+
+    // --- WONDER ENGINE (RUNDELL) ---
+    function getWonder() {
+        const wonders = [
+            "Observe the way a raven uses tools. Write 3 sentences on intent vs. accident.",
+            "The mycorrhizal network allows trees to 'talk'. Describe a secret whispered through roots.",
+            "AI that only learns from the rustle of leaves. What is its first word?",
+            "Speciesism: A child realizes their dog is more observant than their teacher."
+        ];
+        document.getElementById('wonder-prompt').innerHTML = `<em>"${wonders[Math.floor(Math.random() * wonders.length)]}"</em>`;
+    }
+</script>
+
+</body>
+</html>
